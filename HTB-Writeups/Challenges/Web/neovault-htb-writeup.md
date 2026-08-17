@@ -180,10 +180,8 @@ Forward the request and the PDF report for `user_with_flag` gets downloaded.
 
 Opening it, the flag was sitting inside a transaction **description field**:
 
-> [!IMPORTANT]
-> **Flag (partially redacted):** `HTB{...redacted_for_public_writeup...}`
->
-> Screenshot below has the flag blurred/cropped intentionally — this is a retired HTB challenge, but flags are still withheld from public writeups per good practice. Solve it yourself to see the full string!
+> [!NOTE]
+> This writeup covers a **retired** HTB challenge, published in line with HTB's content-sharing policy.
 
 ![Flag visible inside the downloaded PDF's transaction description (redacted)](screenshots/Pasted%20image%2020260809181131.png)
 
