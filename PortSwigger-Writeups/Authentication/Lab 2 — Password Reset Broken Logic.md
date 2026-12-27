@@ -1,13 +1,17 @@
-# Password Reset Broken Logic
+---
 
-**Lab Category:** Authentication → Other Mechanisms → Password Reset Broken Logic
+## title: Password Reset Broken Logic tags: [portswigger, web-security, authentication, password-reset, idor, burp-suite] category: Authentication difficulty: Practitioner lab-link: https://portswigger.net/web-security/authentication/other-mechanisms/lab-password-reset-broken-logic status: ✅ Solved date:
+---
+# PortSwigger Lab: Password Reset Broken Logic
+
+
+> [!info] Lab Category **Authentication → Other Mechanisms → Password Reset Broken Logic**
 
 ## 🎯 Objective
 
 The lab's password-reset functionality is vulnerable to broken logic. The goal is to exploit this flaw to reset the password of the victim user **`carlos`** and log into their account.
 
-**Test Credentials:** `wiener:peter`
-**Target Account:** `carlos`
+**Test Credentials:** `wiener:peter` **Target Account:** `carlos`
 
 ---
 
@@ -15,9 +19,9 @@ The lab's password-reset functionality is vulnerable to broken logic. The goal i
 
 The `POST /forgot-password?temp-forgot-password-token=...` request relies on a hidden `username` parameter in the request body to determine **whose password gets changed** — but the server **never validates the `temp-forgot-password-token`** against that username during this step.
 
-> **🐛 The Flaw:** The token is only used to grant access to the *reset form itself*. Once on that form, the actual password-change request trusts a **client-controlled `username` field**, completely decoupled from the token that proves email ownership.
+> [!bug] The Flaw The token is only used to grant access to the _reset form itself_. Once on that form, the actual password-change request trusts a **client-controlled `username` field**, completely decoupled from the token that proves email ownership.
 
-This is a classic case of **broken binding between authentication proof and the object being acted upon** — the server checks "is there a valid session for *a* reset flow?" but not "does this token actually belong to the user named in this request?"
+This is a classic case of **broken binding between authentication proof and the object being acted upon** — the server checks "is there a valid session for _a_ reset flow?" but not "does this token actually belong to the user named in this request?"
 
 ---
 
@@ -35,9 +39,9 @@ This is a classic case of **broken binding between authentication proof and the 
 
 With Burp running, click **Forgot your password?** and enter your own username (`wiener`).
 
-![Forgot password page](screenshots/Pasted%20image%2020260812235452.png)
+![](screenshots/Pasted%20image%2020260812235452.png)
 
-![Reset requested](screenshots/Pasted%20image%2020260812235617.png)
+![](screenshots/Pasted%20image%2020260812235617.png)
 
 You can find the email just by logging into your account with the provided credentials `(wiener:peter)`
 
@@ -47,13 +51,13 @@ You can find the email just by logging into your account with the provided crede
 
 Click the **Email client** button to view the password reset email.
 
-![Email client button](screenshots/Pasted%20image%2020260813000152.png)
+![](screenshots/Pasted%20image%2020260813000152.png)
 
-![Reset email opened](screenshots/Pasted%20image%2020260813000407.png)
+![](screenshots/Pasted%20image%2020260813000407.png)
 
 Open the reset link and land on the reset-password form. Reset your password to any value to establish a baseline.
 
-![Reset password form](screenshots/Pasted%20image%2020260813002142.png)
+![](screenshots/Pasted%20image%2020260813002142.png)
 
 ---
 
@@ -68,7 +72,7 @@ Key observations:
 
 Send this request to **Burp Repeater**.
 
-![Sent to Repeater](screenshots/Pasted%20image%2020260813002511.png)
+![](screenshots/Pasted%20image%2020260813002511.png)
 
 ---
 
@@ -81,9 +85,9 @@ In Repeater, **delete the value** of `temp-forgot-password-token` in both:
 
 Send the request.
 
-> **✅ Result:** The password reset **still succeeds** — even with a blank token. This confirms the token is **not being checked** at this stage.
+> [!success] Result The password reset **still succeeds** — even with a blank token. This confirms the token is **not being checked** at this stage.
 
-![Blank token still succeeds](screenshots/Pasted%20image%2020260813002700.png)
+![](screenshots/Pasted%20image%2020260813002700.png)
 
 You will need to send the request to the repeater and than repeat the request.
 
@@ -93,7 +97,7 @@ You will need to send the request to the repeater and than repeat the request.
 
 Back in the browser, trigger another password reset for `wiener` and open the new email link. Capture the `POST /forgot-password?temp-forgot-password-token=...` request again and send it to Repeater.
 
-![Fresh reset request](screenshots/Pasted%20image%2020260813003600.png)
+![](screenshots/Pasted%20image%2020260813003600.png)
 
 ---
 
@@ -106,9 +110,9 @@ In Burp Repeater:
 3. Set `new-password` and `confirm-password` to any value of your choice
 4. Send the request
 
-> **🚨 Vulnerability Confirmed:** The application blindly accepts the request and resets **carlos's** password — with no token validation and no ownership check on the username field.
+> [!danger] Vulnerability Confirmed The application blindly accepts the request and resets **carlos's** password — with no token validation and no ownership check on the username field.
 
-![Username swapped to carlos](screenshots/Pasted%20image%2020260813010313.png)
+![](screenshots/Pasted%20image%2020260813010313.png)
 
 ---
 
@@ -117,11 +121,11 @@ In Burp Repeater:
 In the browser, log in using:
 
 - **Username:** `carlos`
-- **Password:** *(the value you set in Step 6)*
+- **Password:** _(the value you set in Step 6)_
 
 Click **My account** to confirm access and solve the lab.
 
-![Logged in as Carlos](screenshots/Pasted%20image%2020260813214428.png)
+![](screenshots/Pasted%20image%2020260813214428.png)
 
 ---
 
@@ -132,32 +136,32 @@ I arrived at the same vulnerability via a slightly different path — without st
 1. Used my own account (`wiener:peter`) and requested a password reset.
 2. Opened the reset link from the email client and reached the reset-password form.
 3. Filled in a new password and confirmation, but **intercepted the request before sending**.
-4. In the intercepted request, kept the **valid, unexpired `temp-forgot-password-token`** intact — did *not* strip it.
+4. In the intercepted request, kept the **valid, unexpired `temp-forgot-password-token`** intact — did _not_ strip it.
 5. Changed only the `username` parameter: `wiener` → `carlos`.
 6. Forwarded the request — the app accepted it and reset **carlos's** password, despite the token belonging to `wiener`'s reset session.
 7. Logged into `carlos`'s account with the newly set password → **lab solved**.
 
-![Alternate approach - token intact](screenshots/Pasted%20image%2020260813214325.png)
+![](screenshots/Pasted%20image%2020260813214325.png)
 
-![Alternate approach - solved](screenshots/Pasted%20image%2020260813214424.png)
+![](screenshots/Pasted%20image%2020260813214424.png)
 
 ### 🆚 Key Difference from the Official Solution
 
-| Aspect | Official Solution | My Solution |
+|Aspect|Official Solution|My Solution|
 |---|---|---|
-| Token handling | Stripped/blanked entirely | Left intact (valid, but for wrong user) |
-| Proves | Token is **never validated**, period | Token is **not cross-checked against username** |
-| Steps required | Extra verification step (blank token test) | Skips directly to the username swap |
-| Outcome | Same — carlos's password reset | Same — carlos's password reset |
+|Token handling|Stripped/blanked entirely|Left intact (valid, but for wrong user)|
+|Proves|Token is **never validated**, period|Token is **not cross-checked against username**|
+|Steps required|Extra verification step (blank token test)|Skips directly to the username swap|
+|Outcome|Same — carlos's password reset|Same — carlos's password reset|
 
-Both paths exploit the same underlying flaw: **the server trusts the `username` parameter instead of deriving the target account from the validated token.** The official walkthrough is more rigorous because it isolates *why* the bug exists (token = completely unchecked), while my approach shows the *minimum* tampering needed to exploit it (token can be valid-but-mismatched and the app still won't notice).
+Both paths exploit the same underlying flaw: **the server trusts the `username` parameter instead of deriving the target account from the validated token.** The official walkthrough is more rigorous because it isolates _why_ the bug exists (token = completely unchecked), while my approach shows the _minimum_ tampering needed to exploit it (token can be valid-but-mismatched and the app still won't notice).
 
 ---
 
 ## 🩹 Remediation
 
 - Never trust a client-supplied `username` (or any identity parameter) during a sensitive state-changing action like a password reset.
-- The server should resolve the target account **server-side**, strictly from the token/reset-request record — the token should be the *single source of truth* for identity in this flow.
+- The server should resolve the target account **server-side**, strictly from the token/reset-request record — the token should be the _single source of truth_ for identity in this flow.
 - Reset tokens should be:
     - Single-use
     - Time-bound (short expiry)
@@ -169,9 +173,9 @@ Both paths exploit the same underlying flaw: **the server trusts the `username` 
 
 ## 📌 Key Takeaways
 
-> **💡 Lessons Learned**
->
-> - Broken authentication logic often hides in **secondary parameters** riding alongside a "secure" token — always inspect the *full* request body, not just the obvious token field.
+> [!tip] Lessons Learned
+> 
+> - Broken authentication logic often hides in **secondary parameters** riding alongside a "secure" token — always inspect the _full_ request body, not just the obvious token field.
 > - A security control that exists (the token) is meaningless if it isn't actually **enforced** at the point of impact.
 > - Always test edge cases: what happens if you strip, blank, or swap individual parameters while keeping others valid?
 > - This vulnerability class generalizes well beyond password resets — look for it anywhere an "identity-proving" token exists alongside a separately editable identity field (email change, MFA reset, account recovery, etc.)
